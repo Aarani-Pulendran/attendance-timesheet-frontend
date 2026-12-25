@@ -1,0 +1,219 @@
+<div class="attendance-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1>Attendance History</h1>
+      <p>View and manage your attendance records.</p>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-icon total-icon">▦</div>
+      <div>
+        <span>Total Records</span>
+        <h2>{{ totalRecords }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon completed-icon">✓</div>
+      <div>
+        <span>Completed</span>
+        <h2>{{ completedRecords }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon incomplete-icon">!</div>
+      <div>
+        <span>Incomplete</span>
+        <h2>{{ incompleteRecords }}</h2>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Filters -->
+  <section class="filter-card">
+
+    <div class="section-heading">
+      <div>
+        <h2>Filter Attendance</h2>
+        <p>Find records using dates, status or employee name.</p>
+      </div>
+    </div>
+
+    <div class="filter-grid">
+
+      <div class="filter-field">
+        <label for="startDate">From Date</label>
+        <input
+          id="startDate"
+          type="date"
+          [(ngModel)]="startDate"
+          (change)="onDateFilterChange()"
+        />
+      </div>
+
+      <div class="filter-field">
+        <label for="endDate">To Date</label>
+        <input
+          id="endDate"
+          type="date"
+          [(ngModel)]="endDate"
+          (change)="onDateFilterChange()"
+        />
+      </div>
+
+      <div class="filter-field">
+        <label for="status">Attendance Status</label>
+        <select
+          id="status"
+          [(ngModel)]="selectedStatus"
+          (change)="applyFilters()"
+        >
+          <option value="ALL">All Statuses</option>
+          <option value="COMPLETED">Completed</option>
+          <option value="IN_PROGRESS">In Progress</option>
+          <option value="INCOMPLETE">Incomplete</option>
+        </select>
+      </div>
+
+      @if (isManager) {
+        <div class="filter-field">
+          <label for="employeeSearch">Employee Name</label>
+          <input
+            id="employeeSearch"
+            type="text"
+            placeholder="Search employee..."
+            [(ngModel)]="searchTerm"
+            (input)="applyFilters()"
+          />
+        </div>
+      }
+
+      <div class="filter-actions">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="clearFilters()"
+        >
+          Clear Filters
+        </button>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- Attendance Records -->
+  <section class="records-card">
+
+    <div class="records-header">
+      <div>
+        <h2>{{ isManager ? 'Team Attendance Records' : 'Attendance Records' }}</h2>
+        <p>{{ totalRecords }} records found</p>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="loadAttendance()"
+        [disabled]="isLoading"
+      >
+        ↻ Refresh
+      </button>
+    </div>
+
+    @if (isLoading) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading attendance records...</p>
+      </div>
+    }
+
+    @if (errorMessage) {
+      <div class="error-message">
+        {{ errorMessage }}
+        <button type="button" (click)="loadAttendance()">
+          Try Again
+        </button>
+      </div>
+    }
+
+    @if (!isLoading && !errorMessage && filteredRecords.length > 0) {
+
+      <div class="table-container">
+
+        <table>
+          <thead>
+            <tr>
+              @if (isManager) {
+                <th>Employee</th>
+              }
+              <th>Clock In</th>
+              <th>Clock Out</th>
+              <th>Working Time</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (record of filteredRecords; track record.id) {
+              <tr>
+
+                @if (isManager) {
+                  <td class="employee-name">
+                    {{ record.employee_name }}
+                  </td>
+                }
+
+                <td>
+                  {{ record.clock_in | date:'medium' }}
+                </td>
+
+                <td>
+                  @if (record.clock_out) {
+                    {{ record.clock_out | date:'medium' }}
+                  } @else {
+                    <span class="muted">--</span>
+                  }
+                </td>
+
+                <td>
+                  {{ formatDuration(record.working_minutes) }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [ngClass]="'status-' + record.status.toLowerCase()"
+                  >
+                    {{ getStatusLabel(record.status) }}
+                  </span>
+                </td>
+
+              </tr>
+            }
+          </tbody>
+        </table>
+
+      </div>
+
+    }
+
+    @if (!isLoading && !errorMessage && filteredRecords.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">▦</div>
+        <h3>No Attendance Records Found</h3>
+        <p>There are no records matching your selected filters.</p>
+      </div>
+    }
+
+  </section>
+
+</div>

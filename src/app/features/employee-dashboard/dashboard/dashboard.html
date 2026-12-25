@@ -1,0 +1,416 @@
+<div class="dashboard-page">
+
+  <!-- Welcome Section -->
+  <div class="welcome-section">
+    <div>
+      <h1>
+        Good Morning, {{ firstName }}! 👋
+      </h1>
+
+      <p>
+        {{ isManager
+          ? 'Here is your team attendance overview.'
+          : "Here's your attendance overview for today."
+        }}
+      </p>
+    </div>
+
+    <div class="current-date">
+      <span>📅</span>
+      <span>Today's Overview</span>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (isLoading) {
+    <section class="content-card">
+      <div class="empty-state">
+        <h3>Loading attendance...</h3>
+        <p>Please wait while we fetch your attendance information.</p>
+      </div>
+    </section>
+  }
+
+  <!-- Error Message -->
+  @if (errorMessage) {
+    <section class="content-card">
+      <div class="error-message" role="alert">
+        {{ errorMessage }}
+      </div>
+
+      <button
+        class="btn btn-primary"
+        type="button"
+        (click)="loadAttendance()"
+      >
+        Try Again
+      </button>
+    </section>
+  }
+
+  @if (!isLoading && !errorMessage) {
+
+    <!-- MANAGER DASHBOARD -->
+    @if (isManager) {
+
+      <!-- Team Summary -->
+      <div class="summary-grid">
+
+        <article class="summary-card">
+          <div class="summary-card-top">
+            <span class="summary-label">Today's Records</span>
+            <span class="summary-icon purple">▦</span>
+          </div>
+
+          <h2>{{ todayRecords.length }}</h2>
+
+          <p class="summary-description">
+            Team attendance records today
+          </p>
+        </article>
+
+        <article class="summary-card">
+          <div class="summary-card-top">
+            <span class="summary-label">Active Sessions</span>
+            <span class="summary-icon blue">◷</span>
+          </div>
+
+          <h2>{{ activeSessionsCount }}</h2>
+
+          <p class="summary-description">
+            Employees currently working or on break
+          </p>
+        </article>
+
+        <article class="summary-card">
+          <div class="summary-card-top">
+            <span class="summary-label">Completed Sessions</span>
+            <span class="summary-icon orange">✓</span>
+          </div>
+
+          <h2>{{ completedSessionsCount }}</h2>
+
+          <p class="summary-description">
+            Completed attendance sessions today
+          </p>
+        </article>
+
+      </div>
+
+      <!-- Team Attendance -->
+      <section class="content-card">
+
+        <div class="card-header">
+          <div>
+            <h2>Team Attendance</h2>
+            <p>Monitor your team's attendance activity.</p>
+          </div>
+        </div>
+
+        @if (todayRecords.length > 0) {
+
+          <div class="team-attendance-list">
+
+            @for (record of todayRecords; track record.id) {
+
+              <div class="attendance-details">
+
+                <div class="attendance-detail">
+                  <span class="detail-label">Employee</span>
+                  <strong>{{ record.employee_name || 'Employee' }}</strong>
+                </div>
+
+                <div class="attendance-detail">
+                  <span class="detail-label">Clock In</span>
+                  <strong>{{ formatTime(record.clock_in) }}</strong>
+                </div>
+
+                <div class="attendance-detail">
+                  <span class="detail-label">Clock Out</span>
+                  <strong>
+                    {{ record.clock_out
+                      ? formatTime(record.clock_out)
+                      : '--:--'
+                    }}
+                  </strong>
+                </div>
+
+                <div class="attendance-detail">
+                  <span class="detail-label">Status</span>
+
+                  <span
+                    class="status-badge"
+                    [class.status-pending]="record.status === 'IN_PROGRESS'"
+                    [class.status-completed]="record.status === 'COMPLETED'"
+                    [class.status-incomplete]="record.status === 'INCOMPLETE'"
+                  >
+                    {{ record.status.replace('_', ' ') }}
+                  </span>
+                </div>
+
+              </div>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <div class="empty-state">
+            <div class="empty-state-icon">▦</div>
+            <h3>No team attendance today</h3>
+            <p>Team attendance records will appear here.</p>
+          </div>
+
+        }
+
+      </section>
+
+    }
+
+    <!-- EMPLOYEE DASHBOARD -->
+    @else {
+
+      <!-- Employee Summary -->
+      <div class="summary-grid">
+
+        <article class="summary-card">
+          <div class="summary-card-top">
+            <span class="summary-label">Attendance Status</span>
+            <span class="summary-icon purple">◷</span>
+          </div>
+
+          <h2>{{ attendanceStatus }}</h2>
+
+          <p class="summary-description">
+            Today's attendance
+          </p>
+        </article>
+
+        <article class="summary-card">
+          <div class="summary-card-top">
+            <span class="summary-label">Working Hours</span>
+            <span class="summary-icon blue">◴</span>
+          </div>
+
+          <h2>{{ formattedWorkingTime }}</h2>
+
+          <p class="summary-description">
+            Net working time
+          </p>
+        </article>
+
+        <article class="summary-card">
+          <div class="summary-card-top">
+            <span class="summary-label">Break Duration</span>
+            <span class="summary-icon orange">☕</span>
+          </div>
+
+          <h2>{{ formattedBreakTime }}</h2>
+
+          <p class="summary-description">
+            Total break time
+          </p>
+        </article>
+
+      </div>
+
+      <!-- Today's Attendance -->
+      <section class="content-card">
+
+        <div class="card-header">
+          <div>
+            <h2>Today's Attendance</h2>
+            <p>Track your working session and breaks.</p>
+          </div>
+
+          <span
+            class="status-badge"
+            [class.status-pending]="attendanceStatus === 'Not Started'"
+            [class.status-completed]="attendanceStatus === 'Completed'"
+            [class.status-incomplete]="attendanceStatus === 'Incomplete'"
+          >
+            {{ attendanceStatus }}
+          </span>
+        </div>
+
+        <div class="attendance-details">
+
+          <div class="attendance-detail">
+            <span class="detail-label">Clock In</span>
+            <strong>{{ clockInTime }}</strong>
+          </div>
+
+          <div class="attendance-detail">
+            <span class="detail-label">Clock Out</span>
+            <strong>{{ clockOutTime }}</strong>
+          </div>
+
+          <div class="attendance-detail">
+            <span class="detail-label">Total Working Time</span>
+            <strong>{{ formattedWorkingTime }}</strong>
+          </div>
+
+        </div>
+
+        <!-- Attendance Actions -->
+        <div class="attendance-actions">
+
+          @if (canClockIn) {
+            <button
+              class="btn btn-primary"
+              type="button"
+              [disabled]="isSubmitting"
+              (click)="clockIn()"
+            >
+              {{ isSubmitting ? 'Processing...' : 'Clock In' }}
+            </button>
+          }
+
+          @if (canClockOut) {
+            <button
+              class="btn btn-primary"
+              type="button"
+              [disabled]="isSubmitting"
+              (click)="clockOut()"
+            >
+              {{ isSubmitting ? 'Processing...' : 'Clock Out' }}
+            </button>
+          }
+
+          @if (canStartBreak) {
+            <button
+              class="btn btn-secondary"
+              type="button"
+              [disabled]="isSubmitting"
+              (click)="startBreak()"
+            >
+              Start Break
+            </button>
+          }
+
+          @if (canEndBreak) {
+            <button
+              class="btn btn-secondary"
+              type="button"
+              [disabled]="isSubmitting"
+              (click)="endBreak()"
+            >
+              End Break
+            </button>
+          }
+
+        </div>
+
+        @if (currentAttendance?.status === 'COMPLETED') {
+          <p class="demo-note">
+            Your attendance session has been completed for today.
+          </p>
+        }
+
+        @if (currentAttendance?.status === 'INCOMPLETE') {
+          <p class="demo-note">
+            Your attendance session is marked incomplete.
+          </p>
+        }
+
+      </section>
+
+    }
+
+    <!-- Recent Activity - Both Roles -->
+    <section class="content-card recent-activity">
+
+      <div class="card-header">
+        <div>
+          <h2>
+            {{ isManager ? 'Recent Team Activity' : 'Recent Activity' }}
+          </h2>
+
+          <p>
+            {{ isManager
+              ? 'Latest attendance records from your team.'
+              : 'Your latest attendance records.'
+            }}
+          </p>
+        </div>
+
+        <a routerLink="/attendance" class="view-all">
+          View All
+        </a>
+      </div>
+
+      @if (recentRecords.length > 0) {
+
+        @for (record of recentRecords; track record.id) {
+
+          <div class="attendance-details">
+
+            @if (isManager) {
+              <div class="attendance-detail">
+                <span class="detail-label">Employee</span>
+                <strong>{{ record.employee_name || 'Employee' }}</strong>
+              </div>
+            }
+
+            <div class="attendance-detail">
+              <span class="detail-label">Clock In</span>
+              <strong>{{ formatTime(record.clock_in) }}</strong>
+            </div>
+
+            <div class="attendance-detail">
+              <span class="detail-label">Clock Out</span>
+              <strong>
+                {{ record.clock_out
+                  ? formatTime(record.clock_out)
+                  : '--:--'
+                }}
+              </strong>
+            </div>
+
+            <div class="attendance-detail">
+              <span class="detail-label">Working Time</span>
+              <strong>
+                {{ record.working_minutes !== null
+                  ? formatDuration(record.working_minutes)
+                  : '--'
+                }}
+              </strong>
+            </div>
+
+            <div class="attendance-detail">
+              <span class="detail-label">Status</span>
+
+              <span
+                class="status-badge"
+                [class.status-pending]="record.status === 'IN_PROGRESS'"
+                [class.status-completed]="record.status === 'COMPLETED'"
+                [class.status-incomplete]="record.status === 'INCOMPLETE'"
+              >
+                {{ record.status.replace('_', ' ') }}
+              </span>
+            </div>
+
+          </div>
+
+        }
+
+      } @else {
+
+        <div class="empty-state">
+          <div class="empty-state-icon">◷</div>
+
+          <h3>No recent activity</h3>
+
+          <p>
+            Your attendance history will appear here.
+          </p>
+        </div>
+
+      }
+
+    </section>
+
+  }
+
+</div>

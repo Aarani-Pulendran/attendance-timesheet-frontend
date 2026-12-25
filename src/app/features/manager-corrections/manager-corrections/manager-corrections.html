@@ -1,0 +1,174 @@
+<div class="page-container">
+
+  <div class="page-header">
+    <div>
+      <h1>Attendance Correction Reviews</h1>
+      <p>Review and manage employee attendance correction requests.</p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      (click)="loadPendingCorrections()"
+      [disabled]="isLoading || processingId !== null">
+      Refresh
+    </button>
+  </div>
+
+  <div class="summary-card">
+    <div class="summary-icon">!</div>
+    <div>
+      <span>Pending Requests</span>
+      <h2>{{ pendingCount }}</h2>
+    </div>
+  </div>
+
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      {{ errorMessage }}
+    </div>
+  }
+
+  @if (successMessage) {
+    <div class="alert alert-success">
+      {{ successMessage }}
+    </div>
+  }
+
+  @if (isLoading) {
+    <div class="state-message">
+      Loading correction requests...
+    </div>
+  } @else if (requests.length === 0) {
+    <div class="empty-state">
+      <div class="empty-icon">✓</div>
+      <h3>No Pending Requests</h3>
+      <p>There are currently no attendance correction requests to review.</p>
+    </div>
+  } @else {
+
+    <div class="requests-list">
+
+      @for (request of requests; track request.id) {
+
+        <div class="request-card">
+
+          <div class="request-header">
+            <div>
+              <h3>{{ request.employee_name }}</h3>
+              <span class="request-id">
+                Request #{{ request.id }}
+                · Attendance #{{ request.attendance_id }}
+              </span>
+            </div>
+
+            <span class="status-badge">
+              {{ request.status }}
+            </span>
+          </div>
+
+          <div class="request-meta">
+            <div>
+              <span class="meta-label">Submitted</span>
+              <strong>{{ request.created_at | date:'medium' }}</strong>
+            </div>
+
+            <div>
+              <span class="meta-label">Reason</span>
+              <strong>{{ request.reason }}</strong>
+            </div>
+          </div>
+
+          <div class="comparison-section">
+
+            <div class="comparison-column">
+              <h4>Original Attendance</h4>
+
+              <div class="time-item">
+                <span>Clock In</span>
+                <strong>
+                  {{ request.original_clock_in
+                    ? (request.original_clock_in | date:'medium')
+                    : 'Not available' }}
+                </strong>
+              </div>
+
+              <div class="time-item">
+                <span>Clock Out</span>
+                <strong>
+                  {{ request.original_clock_out
+                    ? (request.original_clock_out | date:'medium')
+                    : 'Not available' }}
+                </strong>
+              </div>
+            </div>
+
+            <div class="comparison-column proposed">
+              <h4>Proposed Attendance</h4>
+
+              <div class="time-item">
+                <span>Clock In</span>
+                <strong>
+                  {{ request.proposed_clock_in | date:'medium' }}
+                </strong>
+              </div>
+
+              <div class="time-item">
+                <span>Clock Out</span>
+                <strong>
+                  {{ request.proposed_clock_out | date:'medium' }}
+                </strong>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="manager-comment">
+            <label [for]="'comment-' + request.id">
+              Manager Comment (Optional)
+            </label>
+
+            <textarea
+              [id]="'comment-' + request.id"
+              [name]="'comment-' + request.id"
+              [(ngModel)]="comments[request.id]"
+              [ngModelOptions]="{ standalone: true }"
+              maxlength="500"
+              rows="3"
+              placeholder="Enter a review comment...">
+            </textarea>
+
+            <small>
+              {{ (comments[request.id] || '').length }}/500 characters
+            </small>
+          </div>
+
+          <div class="action-buttons">
+
+            <button
+              type="button"
+              class="reject-button"
+              (click)="reviewRequest(request, 'REJECT')"
+              [disabled]="processingId !== null">
+              {{ processingId === request.id ? 'Processing...' : 'Reject' }}
+            </button>
+
+            <button
+              type="button"
+              class="approve-button"
+              (click)="reviewRequest(request, 'APPROVE')"
+              [disabled]="processingId !== null">
+              {{ processingId === request.id ? 'Processing...' : 'Approve' }}
+            </button>
+
+          </div>
+
+        </div>
+
+      }
+
+    </div>
+
+  }
+
+</div>

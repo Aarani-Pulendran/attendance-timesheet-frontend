@@ -1,0 +1,330 @@
+<div class="reports-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1>Attendance Reports</h1>
+      <p>
+        View attendance history, working hours, breaks and correction details.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="export-btn"
+      (click)="exportCSV()"
+      [disabled]="loading || exporting"
+    >
+      <span>⬇</span>
+      {{ exporting ? 'Exporting...' : 'Export CSV' }}
+    </button>
+  </div>
+
+  <!-- Error Message -->
+  <div class="alert alert-error" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Success Message -->
+  <div class="alert alert-success" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-icon records-icon">▤</div>
+      <div>
+        <p>Total Records</p>
+        <h2>{{ totalRecords }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon completed-icon">✓</div>
+      <div>
+        <p>Completed</p>
+        <h2>{{ completedCount }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon incomplete-icon">!</div>
+      <div>
+        <p>Incomplete</p>
+        <h2>{{ incompleteCount }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon active-icon">◷</div>
+      <div>
+        <p>Active Sessions</p>
+        <h2>{{ activeCount }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card working-card">
+      <div class="summary-icon working-icon">◴</div>
+      <div>
+        <p>Total Working Time</p>
+        <h2>{{ formatDuration(totalWorkingMinutes) }}</h2>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Filters -->
+  <section class="filter-section">
+
+    <div class="section-heading">
+      <div>
+        <h2>Filter Reports</h2>
+        <p>Choose a date range and attendance status.</p>
+      </div>
+    </div>
+
+    <div class="filter-grid">
+
+      <div class="form-group">
+        <label for="startDate">Start Date</label>
+        <input
+          type="date"
+          id="startDate"
+          name="startDate"
+          [(ngModel)]="startDate"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="endDate">End Date</label>
+        <input
+          type="date"
+          id="endDate"
+          name="endDate"
+          [(ngModel)]="endDate"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="status">Attendance Status</label>
+        <select
+          id="status"
+          name="status"
+          [(ngModel)]="selectedStatus"
+        >
+          <option value="">All Statuses</option>
+          <option value="COMPLETED">Completed</option>
+          <option value="IN_PROGRESS">In Progress</option>
+          <option value="INCOMPLETE">Incomplete</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button
+          type="button"
+          class="apply-btn"
+          (click)="applyFilters()"
+          [disabled]="loading"
+        >
+          Apply Filters
+        </button>
+
+        <button
+          type="button"
+          class="clear-btn"
+          (click)="clearFilters()"
+          [disabled]="loading"
+        >
+          Clear
+        </button>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- Attendance Records -->
+  <section class="records-section">
+
+    <div class="section-heading">
+      <div>
+        <h2>Attendance History</h2>
+        <p>
+          Review attendance sessions and their calculated working hours.
+        </p>
+      </div>
+
+      <span class="record-count">
+        {{ totalRecords }} Records
+      </span>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="loading">
+      <div class="loader"></div>
+      <p>Loading attendance reports...</p>
+    </div>
+
+    <!-- Table -->
+    <div
+      class="table-container"
+      *ngIf="!loading && records.length > 0"
+    >
+
+      <table>
+        <thead>
+          <tr>
+            <th *ngIf="userRole === 'MANAGER'">Employee</th>
+            <th>Date</th>
+            <th>Clock In</th>
+            <th>Clock Out</th>
+            <th>Working Time</th>
+            <th>Daily Working Time</th>
+            <th>Breaks</th>
+            <th>Status</th>
+            <th>Correction</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let record of records">
+
+            <td *ngIf="userRole === 'MANAGER'">
+              <span class="employee-name">
+                {{ record.employee_name }}
+              </span>
+            </td>
+
+            <td>
+              {{ record.effective_clock_in | date:'mediumDate' }}
+            </td>
+
+            <td>
+              <span class="time-value">
+                {{ record.effective_clock_in | date:'shortTime' }}
+              </span>
+
+              <small
+                class="corrected-label"
+                *ngIf="
+                  record.original_clock_in &&
+                  record.original_clock_in !== record.effective_clock_in
+                "
+              >
+                Corrected
+              </small>
+            </td>
+
+            <td>
+              <span *ngIf="record.effective_clock_out">
+                {{ record.effective_clock_out | date:'shortTime' }}
+              </span>
+
+              <span
+                class="missing-label"
+                *ngIf="record.missing_clock_out"
+              >
+                Missing
+              </span>
+
+              <small
+                class="corrected-label"
+                *ngIf="
+                  record.original_clock_out &&
+                  record.original_clock_out !== record.effective_clock_out
+                "
+              >
+                Corrected
+              </small>
+            </td>
+
+            <td>
+              <strong>
+                {{ formatDuration(record.working_minutes) }}
+              </strong>
+            </td>
+
+            <!-- Daily Working Time -->
+            <td>
+              <strong>
+                {{ formatDuration(record.daily_working_minutes) }}
+              </strong>
+            </td>
+
+            <td>
+              <div class="break-info">
+                <span>
+                  {{ getBreakCount(record) }}
+                  {{ getBreakCount(record) === 1 ? 'break' : 'breaks' }}
+                </span>
+                <small>
+                  {{ formatDuration(getBreakMinutes(record)) }}
+                </small>
+              </div>
+            </td>
+
+            <td>
+              <span
+                class="status-badge"
+                [ngClass]="record.status.toLowerCase()"
+              >
+                {{ record.status.replace('_', ' ') }}
+              </span>
+
+              <small
+                class="missing-warning"
+                *ngIf="record.missing_clock_out"
+              >
+                Missing clock-out
+              </small>
+            </td>
+
+            <td>
+              <span
+                class="correction-badge"
+                [ngClass]="
+                  (record.correction_status || 'none').toLowerCase()
+                "
+              >
+                {{ getCorrectionStatus(record) }}
+              </span>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+
+    </div>
+
+    <!-- Empty State -->
+    <div
+      class="empty-state"
+      *ngIf="!loading && records.length === 0"
+    >
+      <div class="empty-icon">▤</div>
+      <h3>No Attendance Records Found</h3>
+      <p>
+        There are no attendance records matching the selected filters.
+      </p>
+      <button
+        type="button"
+        class="clear-btn"
+        (click)="clearFilters()"
+      >
+        Clear Filters
+      </button>
+    </div>
+
+  </section>
+
+  <!-- Report Information -->
+  <div class="report-note">
+    <strong>Note:</strong>
+    Working time is calculated after subtracting recorded breaks.
+    Incomplete sessions are flagged separately and are not treated as
+    completed working hours.
+  </div>
+
+</div>

@@ -1,0 +1,274 @@
+<div class="corrections-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Attendance Corrections</h1>
+      <p>Request corrections to your attendance records and track their status.</p>
+    </div>
+  </div>
+
+  <!-- Correction Summary -->
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-icon total-icon">▦</div>
+      <div>
+        <span>Total Requests</span>
+        <h2>{{ correctionRequests.length }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon pending-icon">◷</div>
+      <div>
+        <span>Pending</span>
+        <h2>{{ pendingCount }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon approved-icon">✓</div>
+      <div>
+        <span>Approved</span>
+        <h2>{{ approvedCount }}</h2>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Correction Form -->
+  <section class="form-card">
+
+    <div class="section-heading">
+      <h2>Submit Correction Request</h2>
+      <p>Select a completed attendance record and provide the correct timestamps.</p>
+    </div>
+
+    @if (successMessage) {
+      <div class="success-message">
+        {{ successMessage }}
+      </div>
+    }
+
+    @if (errorMessage) {
+      <div class="error-message">
+        {{ errorMessage }}
+      </div>
+    }
+
+    @if (!isLoading) {
+
+      <form (ngSubmit)="submitCorrection()">
+
+        <div class="form-grid">
+
+          <div class="form-field full-width">
+            <label for="attendanceRecord">Attendance Record</label>
+
+            <select
+              id="attendanceRecord"
+              name="attendanceRecord"
+              [(ngModel)]="selectedAttendanceId"
+              (change)="selectAttendance()"
+              required
+            >
+              <option [ngValue]="null">Select an attendance record</option>
+
+              @for (record of attendanceRecords; track record.id) {
+                <option
+                  [ngValue]="record.id"
+                  [disabled]="isPendingCorrection(record)"
+                >
+                  #{{ record.id }} -
+                  {{ record.clock_in | date:'medium' }}
+                  ({{ record.working_minutes ?? '--' }} minutes)
+                  {{ isPendingCorrection(record) ? '- Pending Request' : '' }}
+                </option>
+              }
+            </select>
+
+            @if (attendanceRecords.length === 0) {
+              <small>No completed attendance records available for correction.</small>
+            }
+          </div>
+
+          @if (selectedAttendance) {
+
+            <div class="original-record full-width">
+              <h3>Original Attendance Details</h3>
+
+              <div class="original-grid">
+                <div>
+                  <span>Original Clock In</span>
+                  <strong>
+                    {{ (selectedAttendance.original_clock_in || selectedAttendance.clock_in) | date:'medium' }}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Original Clock Out</span>
+                  <strong>
+                    {{ (selectedAttendance.original_clock_out || selectedAttendance.clock_out) | date:'medium' }}
+                  </strong>
+                </div>
+              </div>
+
+              <p>These are the original recorded timestamps. Submitting a request will not change them.</p>
+            </div>
+
+            <div class="form-field">
+              <label for="proposedClockIn">Proposed Clock In</label>
+              <input
+                id="proposedClockIn"
+                name="proposedClockIn"
+                type="datetime-local"
+                [(ngModel)]="proposedClockIn"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="proposedClockOut">Proposed Clock Out</label>
+              <input
+                id="proposedClockOut"
+                name="proposedClockOut"
+                type="datetime-local"
+                [(ngModel)]="proposedClockOut"
+                required
+              />
+            </div>
+
+            <div class="form-field full-width">
+              <label for="reason">Reason for Correction</label>
+              <textarea
+                id="reason"
+                name="reason"
+                rows="4"
+                maxlength="1000"
+                placeholder="Explain why these attendance timestamps need correction..."
+                [(ngModel)]="reason"
+                required
+              ></textarea>
+              <small>{{ reason.length }} characters</small>
+            </div>
+
+          }
+
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="isSubmitting || !selectedAttendanceId"
+          >
+            {{ isSubmitting ? 'Submitting...' : 'Submit Correction Request' }}
+          </button>
+        </div>
+
+      </form>
+
+    } @else {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading correction information...</p>
+      </div>
+    }
+
+  </section>
+
+  <!-- Correction History -->
+  <section class="history-card">
+
+    <div class="records-header">
+      <div>
+        <h2>My Correction Requests</h2>
+        <p>Track the status of your submitted requests.</p>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="loadData()"
+        [disabled]="isLoading"
+      >
+        ↻ Refresh
+      </button>
+    </div>
+
+    @if (!isLoading && correctionRequests.length > 0) {
+
+      <div class="table-container">
+
+        <table>
+          <thead>
+            <tr>
+              <th>Request</th>
+              <th>Attendance ID</th>
+              <th>Proposed Clock In</th>
+              <th>Proposed Clock Out</th>
+              <th>Reason</th>
+              <th>Submitted</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (request of correctionRequests; track request.id) {
+              <tr>
+                <td>#{{ request.id }}</td>
+
+                <td>#{{ request.attendance_id }}</td>
+
+                <td>
+                  {{ request.proposed_clock_in | date:'medium' }}
+                </td>
+
+                <td>
+                  {{ request.proposed_clock_out | date:'medium' }}
+                </td>
+
+                <td class="reason-cell">
+                  {{ request.reason }}
+                </td>
+
+                <td>
+                  {{ request.created_at | date:'medium' }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [ngClass]="'status-' + request.status.toLowerCase()"
+                  >
+                    {{ getStatusLabel(request.status) }}
+                  </span>
+                </td>
+              </tr>
+
+              @if (request.manager_comment) {
+                <tr class="comment-row">
+                  <td colspan="7">
+                    <strong>Manager Comment:</strong>
+                    {{ request.manager_comment }}
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+
+      </div>
+
+    }
+
+    @if (!isLoading && correctionRequests.length === 0) {
+      <div class="empty-state">
+        <h3>No Correction Requests Yet</h3>
+        <p>Your submitted correction requests will appear here.</p>
+      </div>
+    }
+
+  </section>
+
+</div>

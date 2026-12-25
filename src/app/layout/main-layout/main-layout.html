@@ -1,0 +1,153 @@
+<div class="app-container">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <div class="sidebar-brand">
+      <div class="brand-icon">A</div>
+      <span>AttendFlow</span>
+    </div>
+
+    <div class="sidebar-section">
+      <span class="sidebar-label">MAIN MENU</span>
+
+      <nav class="sidebar-nav">
+
+        <a routerLink="/dashboard"
+           routerLinkActive="active"
+           [routerLinkActiveOptions]="{ exact: true }"
+           class="nav-item">
+          <span class="nav-icon">▦</span>
+          <span>Dashboard</span>
+        </a>
+
+        <a routerLink="/attendance"
+           routerLinkActive="active"
+           class="nav-item">
+          <span class="nav-icon">◷</span>
+          <span>Attendance</span>
+        </a>
+
+        <a routerLink="/corrections"
+           routerLinkActive="active"
+           class="nav-item">
+          <span class="nav-icon">↻</span>
+          <span>Corrections</span>
+        </a>
+
+        @if (user?.role === 'MANAGER') {
+          <a routerLink="/manager/corrections"
+             routerLinkActive="active"
+             class="nav-item">
+            <span class="nav-icon">✓</span>
+            <span>Correction Reviews</span>
+          </a>
+        }
+
+        <a routerLink="/reports"
+           routerLinkActive="active"
+           class="nav-item">
+          <span class="nav-icon">▤</span>
+          <span>Reports</span>
+        </a>
+
+      </nav>
+    </div>
+
+    <div class="sidebar-bottom">
+
+      <a routerLink="/settings"
+         routerLinkActive="active"
+         class="nav-item">
+        <span class="nav-icon">⚙</span>
+        <span>Settings</span>
+      </a>
+
+      <!-- Sidebar User Profile -->
+      <div class="sidebar-user">
+        <div class="user-avatar">{{ userInitials }}</div>
+
+        <div class="user-details">
+          <strong>{{ user?.full_name || user?.username || 'Loading...' }}</strong>
+          <span>{{ userRole }}</span>
+        </div>
+      </div>
+
+    </div>
+
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Top Header -->
+    <header class="topbar">
+
+      <div class="topbar-title">
+        <h2>{{ pageTitle }}</h2>
+        <p>Attendance Management System</p>
+      </div>
+
+      <div class="topbar-actions">
+
+        <!-- Profile Dropdown -->
+        <div class="profile-dropdown">
+
+          <button
+            type="button"
+            class="profile-trigger"
+            (click)="toggleProfileMenu()"
+            [attr.aria-expanded]="isProfileMenuOpen"
+            aria-label="User profile menu"
+          >
+
+            <div class="user-avatar">{{ userInitials }}</div>
+
+            <div class="user-details">
+              <strong>
+                {{ user?.full_name || user?.username || 'Loading...' }}
+              </strong>
+              <span>{{ userRole }}</span>
+            </div>
+
+          </button>
+
+          <!-- Dropdown Menu -->
+          @if (isProfileMenuOpen) {
+            <div class="profile-menu">
+
+              <div class="profile-menu-header">
+                <strong>
+                  {{ user?.full_name || user?.username || 'Loading...' }}
+                </strong>
+                <span>{{ userRole }}</span>
+              </div>
+
+              <div class="profile-menu-divider"></div>
+
+              <button
+                type="button"
+                class="profile-menu-item logout-menu-item"
+                (click)="logout()"
+              >
+               
+                <span>Logout</span>
+              </button>
+
+            </div>
+          }
+
+        </div>
+
+      </div>
+
+    </header>
+
+    <!-- Routed Page Content -->
+    <section class="dashboard-content">
+      <router-outlet />
+    </section>
+
+  </main>
+
+</div>
